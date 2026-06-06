@@ -31,11 +31,6 @@ export default {
       });
     }
 
-    // Redirect root to main app
-    if (url.pathname === '/') {
-      return Response.redirect(url.origin + '/concept-map-ai.html', 302);
-    }
-
     return env.ASSETS.fetch(request);
   },
 };

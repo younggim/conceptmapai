@@ -1,14 +1,1779 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConceptMap AI Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a26;
+    --bg4: #22223a;
+    --border: rgba(120,120,200,0.15);
+    --border2: rgba(120,120,200,0.3);
+    --text: #e8e8f0;
+    --text2: #9090b0;
+    --text3: #5a5a80;
+    --accent: #7c6aff;
+    --accent2: #a855f7;
+    --teal: #2dd4bf;
+    --coral: #f97316;
+    --green: #22c55e;
+    --red: #ef4444;
+    --gold: #f59e0b;
+    --pink: #ec4899;
+    --glow: rgba(124,106,255,0.2);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 20px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .header-sep { flex: 1; }
+  .header-pill {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  /* ── Left Panel ── */
+  .left-panel {
+    width: 55%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    min-width: 400px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .panel-badge {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(124,106,255,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(124,106,255,0.25);
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    margin: 12px;
+    flex-shrink: 0;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,106,255,0.05);
+  }
+  .upload-zone.has-file {
+    border-color: var(--teal);
+    background: rgba(45,212,191,0.04);
+    padding: 12px 24px;
+  }
+  .upload-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .upload-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .upload-sub {
+    font-size: 11px;
+    color: var(--text3);
+  }
+  .file-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .file-icon { font-size: 20px; }
+  .file-name { font-weight: 500; color: var(--teal); }
+  .file-size { color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+  .file-clear {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s;
+  }
+  .file-clear:hover { color: var(--red); }
+
+  /* Canvas area */
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  #mapSvg {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #mapSvg:active { cursor: grabbing; }
+
+  .canvas-controls {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    flex-direction: column;
+  }
+  .ctrl-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text2);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .depth-legend {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+  .legend-title {
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 3px 0;
+    color: var(--text2);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text3);
+    text-align: center;
+    padding: 40px;
+    gap: 10px;
+  }
+  .empty-icon { font-size: 48px; opacity: 0.3; }
+  .empty-title { font-size: 14px; font-weight: 500; color: var(--text2); }
+  .empty-sub { font-size: 12px; line-height: 1.6; max-width: 280px; }
+
+  /* Golden sample buttons */
+  .sample-bar {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .sample-label {
+    font-size: 11px;
+    color: var(--text3);
+    align-self: center;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+  .sample-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .sample-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,255,0.08);
+  }
+
+  /* ── Right Panel ── */
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    min-width: 300px;
+  }
+
+  /* AI Selector */
+  .ai-selector {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .ai-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .ai-btn {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+  }
+  .ai-btn:hover { border-color: var(--border2); }
+  .ai-btn.active-claude { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.1); }
+  .ai-btn.active-gpt { border-color: var(--green); color: var(--green); background: rgba(34,197,94,0.1); }
+  .ai-btn.active-deepseek { border-color: var(--teal); color: var(--teal); background: rgba(45,212,191,0.1); }
+
+  /* API Key area */
+  .api-key-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .api-key-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+  .api-key-input {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-key-input:focus { border-color: var(--border2); }
+  .api-key-input::placeholder { color: var(--text3); }
+  .api-key-save {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .api-key-save:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Chat messages */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: msgIn 0.25s ease;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+  .msg.user .msg-avatar { background: rgba(124,106,255,0.2); color: var(--accent); }
+  .msg.ai .msg-avatar { background: var(--bg3); color: var(--text2); }
+  .msg-bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+  .msg.user .msg-bubble {
+    background: rgba(124,106,255,0.12);
+    border-color: rgba(124,106,255,0.25);
+    color: var(--text);
+    border-radius: var(--radius) var(--radius-sm) var(--radius) var(--radius);
+  }
+  .msg.ai .msg-bubble {
+    background: var(--bg2);
+    border-color: var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm) var(--radius) var(--radius) var(--radius);
+  }
+  .msg-meta {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .msg.user .msg-meta { text-align: right; }
+
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 12px 14px;
+    align-items: center;
+  }
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    animation: typingBounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* Context bar */
+  .context-bar {
+    padding: 8px 12px;
+    background: var(--bg3);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .ctx-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+  .ctx-node {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(124,106,255,0.12);
+    border: 1px solid rgba(124,106,255,0.25);
+    color: var(--accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ctx-node-x {
+    color: var(--text3);
+    font-size: 10px;
+    cursor: pointer;
+    margin-left: 2px;
+  }
+  .ctx-node-x:hover { color: var(--red); }
+
+  /* Input bar */
+  .input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    padding: 10px 14px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 42px;
+    max-height: 120px;
+  }
+  .chat-input:focus { border-color: var(--border2); }
+  .chat-input::placeholder { color: var(--text3); }
+  .send-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius);
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--accent2); border-color: var(--accent2); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Loading bar */
+  .loading-bar {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--teal));
+    animation: loadSlide 1.5s ease-in-out infinite;
+    display: none;
+  }
+  .loading-bar.active { display: block; }
+  @keyframes loadSlide {
+    0% { transform: scaleX(0) translateX(-50%); }
+    50% { transform: scaleX(1) translateX(0); }
+    100% { transform: scaleX(0) translateX(50%); }
+  }
+
+  /* SVG map styles */
+  .map-node {
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .map-node:hover .node-rect { filter: brightness(1.2); }
+  .map-node.selected .node-rect { stroke-width: 2.5; }
+  .link-line {
+    stroke: rgba(120,120,200,0.25);
+    stroke-width: 1.5;
+    fill: none;
+    transition: stroke 0.2s;
+  }
+  .link-line:hover { stroke: rgba(124,106,255,0.5); }
+
+  /* Tooltip */
+  .node-tooltip {
+    position: absolute;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--text);
+    pointer-events: none;
+    z-index: 200;
+    max-width: 200px;
+    display: none;
+    line-height: 1.5;
+  }
+
+  /* Resize handle */
+  .resize-handle {
+    width: 4px;
+    background: var(--border);
+    cursor: col-resize;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .resize-handle:hover { background: var(--accent); }
+
+  /* Scrollbar for chat */
+  * { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+
+  /* Generate button */
+  .gen-btn {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--accent);
+    background: rgba(124,106,255,0.1);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: auto;
+    font-family: 'Inter', sans-serif;
+  }
+  .gen-btn:hover { background: rgba(124,106,255,0.2); }
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Status bar */
+  .status-bar {
+    padding: 4px 12px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .status-item { display: flex; align-items: center; gap: 4px; }
+  .status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text3);
+  }
+  .status-dot.ok { background: var(--green); }
+  .status-dot.warn { background: var(--gold); }
+
+  /* Depth filter */
+  .depth-filter {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0 4px;
+    margin-left: auto;
+  }
+  .depth-filter-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .depth-chip {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .depth-chip.on { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.1); }
+
+  /* Node editor modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 20px;
+    width: 380px;
+    max-width: 90vw;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+  .modal-field {
+    margin-bottom: 12px;
+  }
+  .modal-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    display: block;
+  }
+  .modal-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+  }
+  .modal-input:focus { border-color: var(--border2); }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+  .modal-cancel, .modal-save {
+    padding: 7px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+  .modal-cancel { background: none; border: 1px solid var(--border); color: var(--text2); }
+  .modal-cancel:hover { border-color: var(--border2); }
+  .modal-save { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+  .modal-save:hover { background: var(--accent2); }
+</style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">⬡ ConceptMap AI</div>
+  <div class="header-sep"></div>
+  <div class="header-pill">4-Level Depth · Multi-AI</div>
+</div>
+
+<!-- Main layout -->
+<div class="main" id="mainLayout">
+
+  <!-- ══════════ LEFT PANEL ══════════ -->
+  <div class="left-panel" id="leftPanel">
+
+    <!-- Panel header -->
+    <div class="panel-header">
+      <div class="panel-title">Concept Map</div>
+      <div class="panel-badge" id="nodeCountBadge">0 nodes</div>
+      <button class="gen-btn" id="genBtn" disabled onclick="generateFromText()">▶ Generate Map</button>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">No file loaded</span>
+      </div>
+      <div class="depth-filter">
+        <span class="depth-filter-label">DEPTH:</span>
+        <span class="depth-chip on" data-depth="1" onclick="toggleDepth(1)">L1</span>
+        <span class="depth-chip on" data-depth="2" onclick="toggleDepth(2)">L2</span>
+        <span class="depth-chip on" data-depth="3" onclick="toggleDepth(3)">L3</span>
+        <span class="depth-chip on" data-depth="4" onclick="toggleDepth(4)">L4</span>
+        <span class="depth-chip on" data-depth="all" onclick="toggleAllDepths()">ALL</span>
+      </div>
+    </div>
+
+    <!-- Upload zone -->
+    <div class="upload-zone" id="uploadZone"
+      ondragover="event.preventDefault(); this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="handleDrop(event)"
+      onclick="document.getElementById('fileInput').click()">
+      <span class="upload-icon">📄</span>
+      <div class="upload-title">파일을 드래그하거나 클릭하여 업로드</div>
+      <div class="upload-sub">TXT · PDF · PPTX · DOCX 지원 · 최대 20MB</div>
+    </div>
+    <input type="file" id="fileInput" accept=".txt,.pdf,.pptx,.docx" style="display:none" onchange="handleFileSelect(event)">
+
+    <!-- Canvas -->
+    <div class="canvas-wrap" id="canvasWrap">
+      <!-- Depth Legend -->
+      <div class="depth-legend" id="depthLegend" style="display:none">
+        <div class="legend-title">Layer</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#c4b5fd"></div>L1 핵심 개념</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#60a5fa"></div>L2 주요 주제</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#34d399"></div>L3 세부 항목</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#fbbf24"></div>L4 상세 내용</div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🗺️</div>
+        <div class="empty-title">Concept Map이 여기에 표시됩니다</div>
+        <div class="empty-sub">파일을 업로드하거나 아래 골든 샘플을 선택하여 개념 맵을 생성하세요. 4단계 계층 구조로 연결됩니다.</div>
+      </div>
+
+      <svg id="mapSvg" style="display:none"></svg>
+      <div class="node-tooltip" id="nodeTooltip"></div>
+
+      <!-- Canvas controls -->
+      <div class="canvas-controls" id="canvasControls" style="display:none">
+        <button class="ctrl-btn" onclick="zoomIn()" title="Zoom In">+</button>
+        <button class="ctrl-btn" onclick="zoomOut()" title="Zoom Out">−</button>
+        <button class="ctrl-btn" onclick="resetView()" title="Reset">⟳</button>
+        <button class="ctrl-btn" onclick="fitView()" title="Fit">⊡</button>
+      </div>
+    </div>
+
+    <!-- Golden samples -->
+    <div class="sample-bar">
+      <span class="sample-label">GOLDEN SAMPLE:</span>
+      <button class="sample-btn" onclick="loadSample('ml')">🤖 Machine Learning</button>
+      <button class="sample-btn" onclick="loadSample('climate')">🌍 기후변화</button>
+      <button class="sample-btn" onclick="loadSample('startup')">🚀 스타트업</button>
+      <button class="sample-btn" onclick="loadSample('brain')">🧠 뇌과학</button>
+    </div>
+  </div>
+
+  <!-- Resize handle -->
+  <div class="resize-handle" id="resizeHandle"></div>
+
+  <!-- ══════════ RIGHT PANEL ══════════ -->
+  <div class="right-panel" id="rightPanel">
+
+    <!-- AI Selector -->
+    <div class="panel-header">
+      <div class="panel-title">AI Assistant</div>
+    </div>
+    <div class="ai-selector">
+      <span class="ai-label">AI MODEL:</span>
+      <button class="ai-btn active-claude" id="btnClaude" onclick="selectAI('claude')">🟣 Claude</button>
+      <button class="ai-btn" id="btnGpt" onclick="selectAI('gpt')">🟢 ChatGPT</button>
+      <button class="ai-btn" id="btnDeepseek" onclick="selectAI('deepseek')">🔵 DeepSeek</button>
+    </div>
+
+    <!-- API Key bar -->
+    <div class="api-key-bar" id="apiKeyBar">
+      <span class="api-key-label" id="apiKeyLabel">CLAUDE API KEY:</span>
+      <input class="api-key-input" type="password" id="apiKeyInput" placeholder="sk-ant-... (선택사항 — 기본 내장 API 사용)">
+      <button class="api-key-save" onclick="saveApiKey()">저장</button>
+    </div>
+
+    <!-- Loading bar -->
+    <div class="loading-bar" id="loadingBar"></div>
+
+    <!-- Context bar -->
+    <div class="context-bar" id="contextBar">
+      <span class="ctx-label">CONTEXT:</span>
+      <span style="font-size:11px; color:var(--text3)">노드를 클릭하면 대화 컨텍스트로 추가됩니다</span>
+    </div>
+
+    <!-- Chat messages -->
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg ai">
+        <div class="msg-avatar">AI</div>
+        <div>
+          <div class="msg-bubble">안녕하세요! 저는 ConceptMap AI 어시스턴트입니다. 👋<br><br>왼쪽에서 파일을 업로드하거나 골든 샘플을 선택해 개념 맵을 생성하세요. 맵의 노드를 클릭하면 해당 개념에 대해 더 깊이 대화할 수 있습니다.<br><br>무엇이든 물어보세요!</div>
+          <div class="msg-meta">ConceptMap AI · 방금</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input bar -->
+    <div class="input-bar">
+      <textarea class="chat-input" id="chatInput" placeholder="개념 맵에 대해 질문하거나 대화를 시작하세요..." rows="1"
+        onkeydown="handleInputKey(event)"
+        oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- Node editor modal -->
+<div class="modal-overlay" id="nodeModal">
+  <div class="modal">
+    <div class="modal-title">노드 편집</div>
+    <div class="modal-field">
+      <label class="modal-label">LABEL</label>
+      <input class="modal-input" id="modalLabel" type="text" placeholder="노드 이름">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">DESCRIPTION</label>
+      <input class="modal-input" id="modalDesc" type="text" placeholder="간단한 설명">
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeNodeModal()">취소</button>
+      <button class="modal-save" onclick="saveNodeEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════
+//  STATE
+// ═══════════════════════════════
+let currentAI = 'claude';
+let apiKeys = { claude: '', gpt: '', deepseek: '' };
+let graphData = { nodes: [], links: [] };
+let activeContextNodes = [];
+let visibleDepths = new Set([1, 2, 3, 4]);
+let editingNodeId = null;
+let extractedText = '';
+let chatHistory = [];
+
+// D3 state
+let svg, g, zoom, simulation;
+let transform = { x: 0, y: 0, k: 1 };
+
+// Node colors per depth
+const depthColors = {
+  1: { fill: '#4c1d95', stroke: '#c4b5fd', text: '#ede9fe' },
+  2: { fill: '#1e3a5f', stroke: '#60a5fa', text: '#dbeafe' },
+  3: { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' },
+  4: { fill: '#451a03', stroke: '#fbbf24', text: '#fef3c7' }
+};
+
+const depthRadius = { 1: 40, 2: 32, 3: 26, 4: 20 };
+
+// ═══════════════════════════════
+//  GOLDEN SAMPLES
+// ═══════════════════════════════
+const samples = {
+  ml: {
+    nodes: [
+      { id: 'root', label: 'Machine Learning', desc: 'AI의 핵심 분야', depth: 1 },
+      { id: 'sl', label: '지도학습', desc: 'Supervised Learning', depth: 2 },
+      { id: 'usl', label: '비지도학습', desc: 'Unsupervised Learning', depth: 2 },
+      { id: 'rl', label: '강화학습', desc: 'Reinforcement Learning', depth: 2 },
+      { id: 'dl', label: '딥러닝', desc: 'Deep Learning', depth: 2 },
+      { id: 'cls', label: '분류', desc: 'Classification', depth: 3 },
+      { id: 'reg', label: '회귀', desc: 'Regression', depth: 3 },
+      { id: 'clu', label: '군집화', desc: 'Clustering', depth: 3 },
+      { id: 'gen', label: '생성모델', desc: 'Generative', depth: 3 },
+      { id: 'cnn', label: 'CNN', desc: '합성곱 신경망', depth: 3 },
+      { id: 'rnn', label: 'RNN', desc: '순환 신경망', depth: 3 },
+      { id: 'svm', label: 'SVM', desc: '서포트 벡터 머신', depth: 4 },
+      { id: 'rf', label: '랜덤 포레스트', desc: 'Random Forest', depth: 4 },
+      { id: 'km', label: 'K-Means', desc: '중심점 군집화', depth: 4 },
+      { id: 'vae', label: 'VAE', desc: '변분 오토인코더', depth: 4 },
+      { id: 'gan', label: 'GAN', desc: '적대적 생성망', depth: 4 },
+      { id: 'transformer', label: 'Transformer', desc: 'Attention 기반', depth: 4 },
+    ],
+    links: [
+      { s: 'root', t: 'sl' }, { s: 'root', t: 'usl' }, { s: 'root', t: 'rl' }, { s: 'root', t: 'dl' },
+      { s: 'sl', t: 'cls' }, { s: 'sl', t: 'reg' },
+      { s: 'usl', t: 'clu' }, { s: 'usl', t: 'gen' },
+      { s: 'dl', t: 'cnn' }, { s: 'dl', t: 'rnn' },
+      { s: 'cls', t: 'svm' }, { s: 'cls', t: 'rf' },
+      { s: 'clu', t: 'km' },
+      { s: 'gen', t: 'vae' }, { s: 'gen', t: 'gan' },
+      { s: 'rnn', t: 'transformer' }
+    ]
+  },
+  climate: {
+    nodes: [
+      { id: 'root', label: '기후변화', desc: '지구 온난화의 위협', depth: 1 },
+      { id: 'cause', label: '원인', desc: '기후변화 원인', depth: 2 },
+      { id: 'effect', label: '영향', desc: '환경·사회적 영향', depth: 2 },
+      { id: 'sol', label: '해결책', desc: '대응 전략', depth: 2 },
+      { id: 'pol', label: '정책', desc: '국제 기후 정책', depth: 2 },
+      { id: 'ghg', label: '온실가스', desc: 'CO2·CH4·N2O', depth: 3 },
+      { id: 'defor', label: '삼림벌채', desc: '탄소 흡수 감소', depth: 3 },
+      { id: 'sea', label: '해수면 상승', desc: '연안 침수 위협', depth: 3 },
+      { id: 'extreme', label: '이상기후', desc: '극단적 날씨', depth: 3 },
+      { id: 'renew', label: '재생에너지', desc: '태양광·풍력·수력', depth: 3 },
+      { id: 'carbon', label: '탄소중립', desc: 'Net-Zero 목표', depth: 3 },
+      { id: 'paris', label: '파리협정', desc: '1.5°C 목표', depth: 4 },
+      { id: 'ets', label: '탄소배출권', desc: 'ETS 거래제', depth: 4 },
+      { id: 'solar', label: '태양광', desc: 'PV 패널 발전', depth: 4 },
+      { id: 'wind', label: '풍력', desc: '해상·육상 발전', depth: 4 },
+      { id: 'ccs', label: 'CCS', desc: '탄소 포집·저장', depth: 4 },
+      { id: 'adapt', label: '적응 전략', desc: '기후 적응 인프라', depth: 4 },
+    ],
+    links: [
+      { s: 'root', t: 'cause' }, { s: 'root', t: 'effect' }, { s: 'root', t: 'sol' }, { s: 'root', t: 'pol' },
+      { s: 'cause', t: 'ghg' }, { s: 'cause', t: 'defor' },
+      { s: 'effect', t: 'sea' }, { s: 'effect', t: 'extreme' },
+      { s: 'sol', t: 'renew' }, { s: 'sol', t: 'carbon' },
+      { s: 'pol', t: 'paris' }, { s: 'pol', t: 'ets' },
+      { s: 'renew', t: 'solar' }, { s: 'renew', t: 'wind' },
+      { s: 'carbon', t: 'ccs' }, { s: 'sol', t: 'adapt' },
+    ]
+  },
+  startup: {
+    nodes: [
+      { id: 'root', label: '스타트업', desc: '혁신적 비즈니스', depth: 1 },
+      { id: 'idea', label: '아이디어', desc: '문제 발굴', depth: 2 },
+      { id: 'biz', label: '비즈니스모델', desc: '수익 창출 구조', depth: 2 },
+      { id: 'fund', label: '펀딩', desc: '자금 조달', depth: 2 },
+      { id: 'growth', label: '성장', desc: '스케일업 전략', depth: 2 },
+      { id: 'pm', label: '제품-시장 적합성', desc: 'Product-Market Fit', depth: 3 },
+      { id: 'mvp', label: 'MVP', desc: '최소 기능 제품', depth: 3 },
+      { id: 'saas', label: 'SaaS', desc: '구독 소프트웨어', depth: 3 },
+      { id: 'market', label: '마케팅', desc: 'GTM 전략', depth: 3 },
+      { id: 'vc', label: 'VC 투자', desc: '벤처캐피탈', depth: 3 },
+      { id: 'angel', label: '엔젤투자', desc: '초기 투자자', depth: 3 },
+      { id: 'lean', label: '린 스타트업', desc: 'Build-Measure-Learn', depth: 4 },
+      { id: 'pivot', label: '피벗', desc: '방향 전환', depth: 4 },
+      { id: 'b2b', label: 'B2B', desc: '기업 대상', depth: 4 },
+      { id: 'b2c', label: 'B2C', desc: '소비자 대상', depth: 4 },
+      { id: 'series', label: 'Series A/B/C', desc: '단계별 투자', depth: 4 },
+      { id: 'hack', label: '그로스해킹', desc: '데이터 기반 성장', depth: 4 },
+    ],
+    links: [
+      { s: 'root', t: 'idea' }, { s: 'root', t: 'biz' }, { s: 'root', t: 'fund' }, { s: 'root', t: 'growth' },
+      { s: 'idea', t: 'pm' }, { s: 'idea', t: 'mvp' },
+      { s: 'biz', t: 'saas' }, { s: 'biz', t: 'market' },
+      { s: 'fund', t: 'vc' }, { s: 'fund', t: 'angel' },
+      { s: 'mvp', t: 'lean' }, { s: 'mvp', t: 'pivot' },
+      { s: 'saas', t: 'b2b' }, { s: 'saas', t: 'b2c' },
+      { s: 'vc', t: 'series' },
+      { s: 'growth', t: 'hack' },
+    ]
+  },
+  brain: {
+    nodes: [
+      { id: 'root', label: '뇌과학', desc: '뇌 연구의 모든 것', depth: 1 },
+      { id: 'str', label: '뇌 구조', desc: '해부학적 구조', depth: 2 },
+      { id: 'func', label: '기능', desc: '인지·감각·운동', depth: 2 },
+      { id: 'neuro', label: '신경과학', desc: '뉴런·시냅스', depth: 2 },
+      { id: 'dis', label: '신경질환', desc: '뇌 관련 질환', depth: 2 },
+      { id: 'cortex', label: '대뇌피질', desc: '고차 인지 기능', depth: 3 },
+      { id: 'limbic', label: '변연계', desc: '감정·기억', depth: 3 },
+      { id: 'stem', label: '뇌간', desc: '생명 유지 기능', depth: 3 },
+      { id: 'cog', label: '인지', desc: '사고·판단', depth: 3 },
+      { id: 'mem', label: '기억', desc: '단기·장기 기억', depth: 3 },
+      { id: 'synapse', label: '시냅스', desc: '신호 전달', depth: 3 },
+      { id: 'front', label: '전두엽', desc: '계획·의사결정', depth: 4 },
+      { id: 'hippo', label: '해마', desc: '기억 형성', depth: 4 },
+      { id: 'amyg', label: '편도체', desc: '공포·감정 처리', depth: 4 },
+      { id: 'ltm', label: '장기기억', desc: '선언적·절차적', depth: 4 },
+      { id: 'plast', label: '신경가소성', desc: '학습에 의한 변화', depth: 4 },
+      { id: 'alz', label: '알츠하이머', desc: '치매 대표 질환', depth: 4 },
+    ],
+    links: [
+      { s: 'root', t: 'str' }, { s: 'root', t: 'func' }, { s: 'root', t: 'neuro' }, { s: 'root', t: 'dis' },
+      { s: 'str', t: 'cortex' }, { s: 'str', t: 'limbic' }, { s: 'str', t: 'stem' },
+      { s: 'func', t: 'cog' }, { s: 'func', t: 'mem' },
+      { s: 'neuro', t: 'synapse' },
+      { s: 'cortex', t: 'front' },
+      { s: 'limbic', t: 'hippo' }, { s: 'limbic', t: 'amyg' },
+      { s: 'mem', t: 'ltm' },
+      { s: 'synapse', t: 'plast' },
+      { s: 'dis', t: 'alz' },
+    ]
+  }
+};
+
+// ═══════════════════════════════
+//  FILE HANDLING
+// ═══════════════════════════════
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+async function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const zone = document.getElementById('uploadZone');
+
+  zone.classList.add('has-file');
+  zone.innerHTML = `<div class="file-info">
+    <span class="file-icon">${ext === 'pdf' ? '📕' : ext === 'pptx' ? '📊' : ext === 'docx' ? '📝' : '📄'}</span>
+    <div>
+      <div class="file-name">${file.name}</div>
+      <div class="file-size">${(file.size / 1024).toFixed(1)} KB · ${ext.toUpperCase()}</div>
+    </div>
+    <button class="file-clear" onclick="clearFile(event)">✕</button>
+  </div>`;
+
+  updateStatus('wait', '파일 분석 중...');
+
+  try {
+    let text = '';
+    if (ext === 'txt') {
+      text = await file.text();
+    } else if (ext === 'docx') {
+      const buf = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer: buf });
+      text = result.value;
+    } else if (ext === 'pdf') {
+      text = await extractPDFText(file);
+    } else if (ext === 'pptx') {
+      text = await extractPPTXText(file);
+    } else {
+      text = await file.text();
+    }
+
+    extractedText = text.substring(0, 8000);
+    updateStatus('ok', `파일 로드됨 · ${text.length} 글자`);
+    document.getElementById('genBtn').disabled = false;
+    addSystemMsg(`📄 **${file.name}** 파일이 로드되었습니다. "▶ Generate Map" 버튼을 눌러 개념 맵을 생성하거나 직접 질문하세요.`);
+  } catch (err) {
+    updateStatus('warn', '파일 읽기 오류');
+    addSystemMsg(`❌ 파일 읽기 실패: ${err.message}`);
+  }
+}
+
+async function extractPDFText(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const data = e.target.result;
+      let text = '';
+      const textDecoder = new TextDecoder('utf-8', { fatal: false });
+      const uint8 = new Uint8Array(data);
+      const str = textDecoder.decode(uint8);
+      const matches = str.match(/\(([^)]+)\)/g) || [];
+      text = matches.map(m => m.slice(1, -1)).join(' ').substring(0, 5000);
+      if (!text.trim()) text = str.replace(/[^\x20-\x7E\uAC00-\uD7A3]/g, ' ').substring(0, 5000);
+      resolve(text || '(PDF 텍스트 추출 제한 - AI가 내용을 분석합니다)');
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function extractPPTXText(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const zip = await loadZip(e.target.result);
+        let texts = [];
+        const slideFiles = Object.keys(zip.files).filter(f => f.match(/ppt\/slides\/slide\d+\.xml/));
+        for (const sf of slideFiles.slice(0, 20)) {
+          const content = await zip.files[sf].async('string');
+          const div = document.createElement('div');
+          div.innerHTML = content;
+          const txts = Array.from(div.querySelectorAll('a\\:t, t')).map(el => el.textContent);
+          texts.push(txts.join(' '));
+        }
+        resolve(texts.join('\n').substring(0, 8000));
+      } catch {
+        resolve('(PPTX 파싱 실패 - 내용을 직접 입력해주세요)');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function loadZip(buf) {
+  return new Promise((res, rej) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.onload = async () => {
+      const zip = new JSZip();
+      const loaded = await zip.loadAsync(buf);
+      res(loaded);
+    };
+    script.onerror = () => rej(new Error('JSZip load failed'));
+    document.head.appendChild(script);
+  });
+}
+
+function clearFile(e) {
+  e.stopPropagation();
+  extractedText = '';
+  const zone = document.getElementById('uploadZone');
+  zone.classList.remove('has-file');
+  zone.innerHTML = `<span class="upload-icon">📄</span>
+    <div class="upload-title">파일을 드래그하거나 클릭하여 업로드</div>
+    <div class="upload-sub">TXT · PDF · PPTX · DOCX 지원 · 최대 20MB</div>`;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('genBtn').disabled = true;
+  updateStatus('', 'No file loaded');
+}
+
+// ═══════════════════════════════
+//  GENERATE MAP FROM TEXT
+// ═══════════════════════════════
+async function generateFromText() {
+  if (!extractedText) return;
+  updateStatus('wait', '개념 맵 생성 중...');
+  document.getElementById('genBtn').disabled = true;
+
+  const prompt = `아래 텍스트를 분석하여 4단계 깊이의 개념 맵 데이터를 JSON으로 생성하세요.
+
+텍스트:
+"""
+${extractedText.substring(0, 4000)}
+"""
+
+반드시 아래 JSON 형식만 출력하세요 (다른 텍스트 없이):
+{
+  "nodes": [
+    {"id": "root", "label": "핵심 주제", "desc": "설명", "depth": 1},
+    {"id": "n1", "label": "주요 개념1", "desc": "설명", "depth": 2},
+    ...최소 15개 노드, depth 1~4...
+  ],
+  "links": [
+    {"s": "root", "t": "n1"},
+    ...
+  ]
+}
+
+규칙:
+- depth 1: 핵심 주제 1개 (root)
+- depth 2: 주요 카테고리 3~5개
+- depth 3: 각 카테고리별 세부 주제 2~3개
+- depth 4: 구체적 내용·예시 각 1~2개
+- 총 15~20개 노드`;
+
+  try {
+    const resp = await callAI(prompt, []);
+    const jsonMatch = resp.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const data = JSON.parse(jsonMatch[0]);
+      loadGraph(data);
+      updateStatus('ok', `맵 생성 완료 · ${data.nodes.length}개 노드`);
+      addSystemMsg(`✅ 개념 맵이 생성되었습니다! **${data.nodes[0]?.label}** 을 중심으로 ${data.nodes.length}개 노드가 연결되었습니다.`);
+    } else {
+      throw new Error('JSON 파싱 실패');
+    }
+  } catch (err) {
+    updateStatus('warn', '생성 실패 - 재시도');
+    addSystemMsg(`❌ 맵 생성 실패: ${err.message}. 다시 시도해주세요.`);
+  }
+  document.getElementById('genBtn').disabled = false;
+}
+
+// ═══════════════════════════════
+//  LOAD SAMPLE
+// ═══════════════════════════════
+function loadSample(key) {
+  const s = samples[key];
+  if (!s) return;
+  extractedText = s.nodes.map(n => `${n.label}: ${n.desc}`).join('\n');
+  loadGraph(s);
+  updateStatus('ok', `샘플 로드 · ${s.nodes.length}개 노드`);
+  addSystemMsg(`🎯 **${s.nodes[0].label}** 개념 맵이 로드되었습니다. 노드를 클릭하거나 질문해보세요!`);
+}
+
+// ═══════════════════════════════
+//  D3 GRAPH
+// ═══════════════════════════════
+function loadGraph(data) {
+  graphData = {
+    nodes: data.nodes.map(n => ({ ...n, x: null, y: null })),
+    links: data.links.map(l => ({ source: l.s, target: l.t }))
+  };
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('mapSvg').style.display = 'block';
+  document.getElementById('depthLegend').style.display = 'block';
+  document.getElementById('canvasControls').style.display = 'flex';
+  document.getElementById('nodeCountBadge').textContent = `${data.nodes.length} nodes`;
+
+  renderGraph();
+}
+
+function renderGraph() {
+  const wrap = document.getElementById('canvasWrap');
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+
+  d3.select('#mapSvg').selectAll('*').remove();
+
+  svg = d3.select('#mapSvg');
+  g = svg.append('g');
+
+  zoom = d3.zoom()
+    .scaleExtent([0.2, 3])
+    .on('zoom', (event) => {
+      g.attr('transform', event.transform);
+      transform = event.transform;
+    });
+  svg.call(zoom);
+
+  // Arrow marker
+  svg.append('defs').append('marker')
+    .attr('id', 'arrow')
+    .attr('viewBox', '0 -5 10 10')
+    .attr('refX', 20)
+    .attr('refY', 0)
+    .attr('markerWidth', 6)
+    .attr('markerHeight', 6)
+    .attr('orient', 'auto')
+    .append('path')
+    .attr('d', 'M0,-5L10,0L0,5')
+    .attr('fill', 'rgba(120,120,200,0.4)');
+
+  const visNodes = graphData.nodes.filter(n => visibleDepths.has(n.depth));
+  const visIds = new Set(visNodes.map(n => n.id));
+  const visLinks = graphData.links.filter(l => {
+    const s = typeof l.source === 'object' ? l.source.id : l.source;
+    const t = typeof l.target === 'object' ? l.target.id : l.target;
+    return visIds.has(s) && visIds.has(t);
+  });
+
+  // Force simulation
+  simulation = d3.forceSimulation(visNodes)
+    .force('link', d3.forceLink(visLinks).id(d => d.id).distance(d => {
+      const s = typeof d.source === 'object' ? d.source : visNodes.find(n => n.id === d.source);
+      const dep = s ? s.depth : 2;
+      return dep === 1 ? 120 : dep === 2 ? 90 : dep === 3 ? 70 : 55;
+    }).strength(0.6))
+    .force('charge', d3.forceManyBody().strength(-300))
+    .force('center', d3.forceCenter(W / 2, H / 2))
+    .force('collision', d3.forceCollide().radius(d => depthRadius[d.depth] + 10));
+
+  // Links
+  const linkEl = g.append('g').selectAll('path')
+    .data(visLinks)
+    .join('path')
+    .attr('class', 'link-line')
+    .attr('marker-end', 'url(#arrow)');
+
+  // Nodes
+  const nodeEl = g.append('g').selectAll('g')
+    .data(visNodes)
+    .join('g')
+    .attr('class', 'map-node')
+    .call(d3.drag()
+      .on('start', dragStart)
+      .on('drag', dragged)
+      .on('end', dragEnd))
+    .on('click', nodeClick)
+    .on('mouseover', nodeHover)
+    .on('mouseout', nodeOut)
+    .on('dblclick', nodeDblClick);
+
+  nodeEl.each(function(d) {
+    const el = d3.select(this);
+    const r = depthRadius[d.depth];
+    const col = depthColors[d.depth];
+
+    if (d.depth === 1) {
+      // Hexagon for root
+      const hex = hexPath(r);
+      el.append('path').attr('d', hex).attr('class', 'node-rect')
+        .attr('fill', col.fill).attr('stroke', col.stroke).attr('stroke-width', 1.5);
+    } else {
+      const rx = d.depth === 2 ? 8 : 5;
+      const rw = r * 2 + (d.label.length > 6 ? 20 : 0);
+      el.append('rect').attr('class', 'node-rect')
+        .attr('x', -rw / 2).attr('y', -r + 2)
+        .attr('width', rw).attr('height', r * 2 - 4)
+        .attr('rx', rx).attr('fill', col.fill)
+        .attr('stroke', col.stroke).attr('stroke-width', 1);
+    }
+
+    // Label
+    const maxChars = d.depth <= 2 ? 8 : 6;
+    const label = d.label.length > maxChars ? d.label.substring(0, maxChars) + '…' : d.label;
+    el.append('text')
+      .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'middle')
+      .attr('font-size', d.depth === 1 ? 11 : d.depth === 2 ? 9.5 : 8.5)
+      .attr('font-family', 'Syne, sans-serif')
+      .attr('font-weight', d.depth <= 2 ? 700 : 500)
+      .attr('fill', col.text)
+      .attr('pointer-events', 'none')
+      .text(label);
+  });
+
+  simulation.on('tick', () => {
+    linkEl.attr('d', d => {
+      const sx = d.source.x, sy = d.source.y;
+      const tx = d.target.x, ty = d.target.y;
+      const mx = (sx + tx) / 2;
+      const my = (sy + ty) / 2 - 20;
+      return `M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+    });
+    nodeEl.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+
+  // Auto fit after simulation settles
+  setTimeout(() => fitView(), 1200);
+}
+
+function hexPath(r) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 6;
+    pts.push([r * Math.cos(a), r * Math.sin(a)]);
+  }
+  return 'M' + pts.map(p => p.join(',')).join('L') + 'Z';
+}
+
+function dragStart(event, d) {
+  if (!event.active) simulation.alphaTarget(0.3).restart();
+  d.fx = d.x; d.fy = d.y;
+}
+function dragged(event, d) { d.fx = event.x; d.fy = event.y; }
+function dragEnd(event, d) {
+  if (!event.active) simulation.alphaTarget(0);
+  d.fx = null; d.fy = null;
+}
+
+function nodeClick(event, d) {
+  event.stopPropagation();
+  // Toggle selection
+  d3.selectAll('.map-node').classed('selected', false);
+  d3.select(this).classed('selected', true);
+  d3.select(this).select('.node-rect').attr('stroke-width', 2.5);
+
+  // Add to context
+  if (!activeContextNodes.find(n => n.id === d.id)) {
+    activeContextNodes.push(d);
+    updateContextBar();
+  }
+}
+
+function nodeDblClick(event, d) {
+  event.stopPropagation();
+  editingNodeId = d.id;
+  document.getElementById('modalLabel').value = d.label;
+  document.getElementById('modalDesc').value = d.desc || '';
+  document.getElementById('nodeModal').classList.add('open');
+}
+
+function nodeHover(event, d) {
+  const tip = document.getElementById('nodeTooltip');
+  tip.style.display = 'block';
+  tip.innerHTML = `<strong>${d.label}</strong><br><span style="color:var(--text3)">${d.desc || ''}</span><br><span style="color:var(--text3);font-size:10px">Layer ${d.depth} · Click to chat</span>`;
+  const rect = document.getElementById('canvasWrap').getBoundingClientRect();
+  tip.style.left = (event.clientX - rect.left + 12) + 'px';
+  tip.style.top = (event.clientY - rect.top + 12) + 'px';
+}
+function nodeOut() { document.getElementById('nodeTooltip').style.display = 'none'; }
+
+function closeNodeModal() {
+  document.getElementById('nodeModal').classList.remove('open');
+  editingNodeId = null;
+}
+function saveNodeEdit() {
+  const node = graphData.nodes.find(n => n.id === editingNodeId);
+  if (node) {
+    node.label = document.getElementById('modalLabel').value;
+    node.desc = document.getElementById('modalDesc').value;
+    renderGraph();
+  }
+  closeNodeModal();
+}
+
+// Zoom controls
+function zoomIn() { svg.transition().call(zoom.scaleBy, 1.3); }
+function zoomOut() { svg.transition().call(zoom.scaleBy, 0.77); }
+function resetView() { svg.transition().call(zoom.transform, d3.zoomIdentity); }
+function fitView() {
+  if (!g) return;
+  const wrap = document.getElementById('canvasWrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const gb = g.node().getBBox();
+  if (gb.width === 0) return;
+  const scale = Math.min(0.9 * W / gb.width, 0.9 * H / gb.height, 2);
+  const tx = W / 2 - scale * (gb.x + gb.width / 2);
+  const ty = H / 2 - scale * (gb.y + gb.height / 2);
+  svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+}
+
+// Depth filtering
+function toggleDepth(depth) {
+  const chip = document.querySelector(`.depth-chip[data-depth="${depth}"]`);
+  if (visibleDepths.has(depth)) {
+    if (visibleDepths.size > 1) {
+      visibleDepths.delete(depth);
+      chip.classList.remove('on');
+    }
+  } else {
+    visibleDepths.add(depth);
+    chip.classList.add('on');
+  }
+  if (graphData.nodes.length > 0) renderGraph();
+}
+function toggleAllDepths() {
+  visibleDepths = new Set([1, 2, 3, 4]);
+  document.querySelectorAll('.depth-chip').forEach(c => c.classList.add('on'));
+  if (graphData.nodes.length > 0) renderGraph();
+}
+
+// ═══════════════════════════════
+//  CONTEXT BAR
+// ═══════════════════════════════
+function updateContextBar() {
+  const bar = document.getElementById('contextBar');
+  if (activeContextNodes.length === 0) {
+    bar.innerHTML = `<span class="ctx-label">CONTEXT:</span>
+      <span style="font-size:11px;color:var(--text3)">노드를 클릭하면 대화 컨텍스트로 추가됩니다</span>`;
+    return;
+  }
+  let html = `<span class="ctx-label">CONTEXT:</span>`;
+  activeContextNodes.forEach(n => {
+    html += `<span class="ctx-node">${n.label}<span class="ctx-node-x" onclick="removeCtx('${n.id}')">✕</span></span>`;
+  });
+  bar.innerHTML = html;
+}
+function removeCtx(id) {
+  activeContextNodes = activeContextNodes.filter(n => n.id !== id);
+  updateContextBar();
+}
+
+// ═══════════════════════════════
+//  AI SELECTOR
+// ═══════════════════════════════
+function selectAI(ai) {
+  currentAI = ai;
+  document.querySelectorAll('.ai-btn').forEach(b => b.className = 'ai-btn');
+  document.getElementById(`btn${ai.charAt(0).toUpperCase() + ai.slice(1)}`).classList.add(`active-${ai}`);
+
+  const labels = { claude: 'CLAUDE API KEY:', gpt: 'OPENAI API KEY:', deepseek: 'DEEPSEEK API KEY:' };
+  const placeholders = { claude: 'sk-ant-...', gpt: 'sk-...', deepseek: 'sk-...' };
+  document.getElementById('apiKeyLabel').textContent = labels[ai];
+  document.getElementById('apiKeyInput').placeholder = `${placeholders[ai]} (저장된 키 사용)`;
+  document.getElementById('apiKeyInput').value = apiKeys[ai] || '';
+}
+
+function saveApiKey() {
+  apiKeys[currentAI] = document.getElementById('apiKeyInput').value.trim();
+  addSystemMsg(`✅ ${currentAI.toUpperCase()} API 키가 저장되었습니다.`);
+}
+
+// ═══════════════════════════════
+//  AI CALL
+// ═══════════════════════════════
+async function callAI(userMsg, history) {
+  const key = apiKeys[currentAI];
+
+  if (currentAI === 'claude') {
+    return await callClaude(userMsg, history, key);
+  } else if (currentAI === 'gpt') {
+    return await callGPT(userMsg, history, key);
+  } else {
+    return await callDeepSeek(userMsg, history, key);
+  }
+}
+
+async function callClaude(msg, history, key) {
+  const messages = history.map(h => ({ role: h.role, content: h.content }));
+  messages.push({ role: 'user', content: msg });
+
+  const payload = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1024,
+    system: buildSystemPrompt(),
+    messages,
+  };
+
+  const resp = await fetch('/api/claude', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payload, apiKey: key }),
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.content[0]?.text || '';
+}
+
+async function callGPT(msg, history, key) {
+  if (!key) throw new Error('ChatGPT API 키를 입력하세요 (Settings에서 OpenAI key 필요)');
+  const messages = [
+    { role: 'system', content: buildSystemPrompt() },
+    ...history.map(h => ({ role: h.role, content: h.content })),
+    { role: 'user', content: msg }
+  ];
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+    body: JSON.stringify({ model: 'gpt-4o', messages, max_tokens: 1024 })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.choices[0]?.message?.content || '';
+}
+
+async function callDeepSeek(msg, history, key) {
+  if (!key) throw new Error('DeepSeek API 키를 입력하세요');
+  const messages = [
+    { role: 'system', content: buildSystemPrompt() },
+    ...history.map(h => ({ role: h.role, content: h.content })),
+    { role: 'user', content: msg }
+  ];
+  const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+    body: JSON.stringify({ model: 'deepseek-chat', messages, max_tokens: 1024 })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.choices[0]?.message?.content || '';
+}
+
+function buildSystemPrompt() {
+  let sys = `당신은 ConceptMap AI 어시스턴트입니다. 개념 맵을 기반으로 사용자와 대화합니다.
+개념 맵의 노드와 관계를 바탕으로 명확하고 깊이 있는 설명을 제공하세요.
+한국어로 응답하되, 전문 용어는 영어를 병기할 수 있습니다.`;
+
+  if (extractedText) {
+    sys += `\n\n## 문서 컨텍스트\n${extractedText.substring(0, 2000)}`;
+  }
+
+  if (graphData.nodes.length > 0) {
+    const mapDesc = graphData.nodes.map(n => `- [L${n.depth}] ${n.label}: ${n.desc || ''}`).join('\n');
+    sys += `\n\n## 현재 개념 맵 구조\n${mapDesc}`;
+  }
+
+  if (activeContextNodes.length > 0) {
+    const ctx = activeContextNodes.map(n => `${n.label} (${n.desc || ''})`).join(', ');
+    sys += `\n\n## 선택된 노드 (집중 분석)\n${ctx}`;
+  }
+
+  return sys;
+}
+
+// ═══════════════════════════════
+//  CHAT
+// ═══════════════════════════════
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  input.style.height = '42px';
+  document.getElementById('sendBtn').disabled = true;
+
+  appendMsg('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  const typingId = appendTyping();
+  document.getElementById('loadingBar').classList.add('active');
+
+  try {
+    const resp = await callAI(msg, chatHistory.slice(-10));
+    removeTyping(typingId);
+    appendMsg('ai', resp);
+    chatHistory.push({ role: 'assistant', content: resp });
+  } catch (err) {
+    removeTyping(typingId);
+    appendMsg('ai', `❌ 오류: ${err.message}\n\nAPI 키를 확인하거나 다른 AI를 선택해보세요.`);
+  } finally {
+    document.getElementById('loadingBar').classList.remove('active');
+    document.getElementById('sendBtn').disabled = false;
+    input.focus();
+  }
+}
+
+function appendMsg(role, text) {
+  const container = document.getElementById('chatMessages');
+  const aiLabel = { claude: '🟣 Claude', gpt: '🟢 ChatGPT', deepseek: '🔵 DeepSeek' }[currentAI];
+  const avatar = role === 'user' ? 'You' : currentAI === 'claude' ? 'AI' : currentAI === 'gpt' ? 'GP' : 'DS';
+  const meta = role === 'user' ? 'You · 방금' : `${aiLabel} · 방금`;
+
+  const formatted = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="font-family:JetBrains Mono,monospace;background:var(--bg3);padding:1px 5px;border-radius:3px">$1</code>')
+    .replace(/\n/g, '<br>');
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${formatted}</div>
+      <div class="msg-meta">${meta}</div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addSystemMsg(text) {
+  const container = document.getElementById('chatMessages');
+  const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-avatar">⚙</div><div><div class="msg-bubble" style="border-color:rgba(45,212,191,0.2);background:rgba(45,212,191,0.04)">${formatted}</div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+let typingCounter = 0;
+function appendTyping() {
+  const id = ++typingCounter;
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = `typing-${id}`;
+  div.innerHTML = `<div class="msg-avatar">AI</div>
+    <div><div class="msg-bubble"><div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+function removeTyping(id) {
+  const el = document.getElementById(`typing-${id}`);
+  if (el) el.remove();
+}
+
+function handleInputKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+function autoResize(el) {
+  el.style.height = '42px';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ═══════════════════════════════
+//  STATUS
+// ═══════════════════════════════
+function updateStatus(type, text) {
+  document.getElementById('statusText').textContent = text;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot';
+  if (type === 'ok') dot.classList.add('ok');
+  else if (type === 'warn') dot.classList.add('warn');
+}
+
+// ═══════════════════════════════
+//  RESIZE PANEL
+// ═══════════════════════════════
+(function() {
+  const handle = document.getElementById('resizeHandle');
+  let isResizing = false, startX = 0, startW = 0;
+  handle.addEventListener('mousedown', e => {
+    isResizing = true;
+    startX = e.clientX;
+    startW = document.getElementById('leftPanel').offsetWidth;
+    document.body.style.userSelect = 'none';
+  });
+  document.addEventListener('mousemove', e => {
+    if (!isResizing) return;
+    const newW = Math.max(320, Math.min(window.innerWidth - 300, startW + e.clientX - startX));
+    document.getElementById('leftPanel').style.width = newW + 'px';
+    document.getElementById('leftPanel').style.minWidth = '0';
+  });
+  document.addEventListener('mouseup', () => {
+    isResizing = false;
+    document.body.style.userSelect = '';
+  });
+})();
+
+// Auto-resize on window resize
+window.addEventListener('resize', () => {
+  if (graphData.nodes.length > 0) renderGraph();
+});
+</script>
 </body>
 </html>
