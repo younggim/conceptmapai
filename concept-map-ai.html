@@ -1548,21 +1548,20 @@ async function callAI(userMsg, history) {
 }
 
 async function callClaude(msg, history, key) {
-  const headers = { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
-  if (key) headers['x-api-key'] = key;
-
   const messages = history.map(h => ({ role: h.role, content: h.content }));
   messages.push({ role: 'user', content: msg });
 
-  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+  const payload = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1024,
+    system: buildSystemPrompt(),
+    messages,
+  };
+
+  const resp = await fetch('/api/claude', {
     method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1024,
-      system: buildSystemPrompt(),
-      messages
-    })
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payload, apiKey: key }),
   });
 
   if (!resp.ok) {
